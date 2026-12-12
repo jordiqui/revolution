@@ -102,6 +102,7 @@ class Engine {
     // utility functions
 
     void trace_eval() const;
+    void show_book(bool polyglotOnly) const;
 
     const OptionsMap& get_options() const;
     OptionsMap&       get_options();

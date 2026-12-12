@@ -20,6 +20,7 @@
 #define BOOK_H_INCLUDED
 
 #include <cstddef>
+#include <memory>
 #include <string>
 
 #include "../types.h"
@@ -44,7 +45,10 @@ class Book {
     virtual Move        probe(const Position&, std::size_t width, bool onlyGreen) const = 0;
     virtual void        show_moves(const Position&) const                      = 0;
     virtual LoadStats   load_stats() const                                     = 0;
+    virtual void        set_ep_square(Square) {}
 };
+
+std::unique_ptr<Book> make_polyglot_book();
 
 }  // namespace Book
 }  // namespace Stockfish
