@@ -540,6 +540,96 @@ class TestClockSimulation(metaclass=OrderedClassMembers):
         self.simulate_clock(30000, 30000, winc=500, binc=500, movestogo=30)
 
 
+class TestCastlingRightsSanitization(metaclass=OrderedClassMembers):
+    def beforeAll(self):
+        self.stockfish = Stockfish()
+
+    def afterAll(self):
+        self.stockfish.quit()
+        assert self.stockfish.close() == 0
+
+    def afterEach(self):
+        assert postfix_check(self.stockfish.get_output()) == True
+        self.stockfish.clear_output()
+
+    # Invalid white king rank
+    def test_position_1(self):
+        self.stockfish.send_command("position fen 4k3/8/8/8/8/8/4K3/R6R w KQ - 0 1")
+        self.stockfish.send_command("d")
+
+        self.stockfish.expect("Fen: 4k3/8/8/8/8/8/4K3/R6R w - - 0 1")
+
+    # Invalid black king rank
+    def test_position_2(self):
+        self.stockfish.send_command("position fen r6r/4k3/8/8/8/8/8/4K3 w kq - 0 1")
+        self.stockfish.send_command("d")
+
+        self.stockfish.expect("Fen: r6r/4k3/8/8/8/8/8/4K3 w - - 0 1")
+
+    # Invalid white king file
+    def test_position_3(self):
+        self.stockfish.send_command("position fen 4k3/8/8/8/8/8/8/R6K w Q - 0 1")
+        self.stockfish.send_command("d")
+
+        self.stockfish.expect("Fen: 4k3/8/8/8/8/8/8/R6K w - - 0 1")
+
+    # Invalid black king file
+    def test_position_4(self):
+        self.stockfish.send_command("position fen k6r/8/8/8/8/8/8/4K3 w k - 0 1")
+        self.stockfish.send_command("d")
+
+        self.stockfish.expect("Fen: k6r/8/8/8/8/8/8/4K3 w - - 0 1")
+
+    # Invalid white rook placement
+    def test_position_5(self):
+        self.stockfish.send_command("position fen 4k3/8/8/8/8/8/7R/4K3 w K - 0 1")
+        self.stockfish.send_command("d")
+
+        self.stockfish.expect("Fen: 4k3/8/8/8/8/8/7R/4K3 w - - 0 1")
+
+    # Invalid black rook placement
+    def test_position_6(self):
+        self.stockfish.send_command("position fen 4k3/r7/8/8/8/8/8/4K3 w q - 0 1")
+        self.stockfish.send_command("d")
+
+        self.stockfish.expect("Fen: 4k3/r7/8/8/8/8/8/4K3 w - - 0 1")
+
+    # Invalid white rook placement chess960
+    def test_position_7(self):
+        self.stockfish.setoption("UCI_Chess960", "true")
+        self.stockfish.send_command("position fen 4k3/8/8/8/8/8/8/4K2R w G - 0 1")
+        self.stockfish.send_command("d")
+
+        self.stockfish.expect("Fen: 4k3/8/8/8/8/8/8/4K2R w - - 0 1")
+
+        self.stockfish.setoption("UCI_Chess960", "false")
+
+    # Invalid black rook placement chess960
+    def test_position_8(self):
+        self.stockfish.setoption("UCI_Chess960", "true")
+        self.stockfish.send_command("position fen r3k3/8/8/8/8/8/8/4K3 w c - 0 1")
+        self.stockfish.send_command("d")
+
+        self.stockfish.expect("Fen: r3k3/8/8/8/8/8/8/4K3 w - - 0 1")
+
+        self.stockfish.setoption("UCI_Chess960", "false")
+
+    # Invalid FEN resets the position in Revolution. Use a non-starting
+    # position so silently ignoring malformed rights cannot pass this check.
+    def _expect_reset(self, rights):
+        self.stockfish.send_command(f"position fen r3k2r/8/8/8/8/8/8/R3K2R w {rights} - 0 1")
+        self.stockfish.send_command("d")
+        self.stockfish.expect("Fen: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
+
+    def test_too_many_castling_rights(self):
+        self._expect_reset("KQkqq")
+        self._expect_reset("HAAha")
+
+    def test_invalid_castling_right(self):
+        self._expect_reset("KQkx")
+        self._expect_reset("HAh-")
+
+
 class TestEnPassantSanitization(metaclass=OrderedClassMembers):
     def beforeAll(self):
         self.stockfish = Stockfish()
@@ -809,7 +899,7 @@ if __name__ == "__main__":
 
     # Each test suite will be ran inside a temporary directory
     framework.run(
-        [TestCLI, TestInteractive, TestTacticalNodes, TestClockSimulation, TestSyzygy, TestEnPassantSanitization]
+        [TestCLI, TestInteractive, TestTacticalNodes, TestClockSimulation, TestSyzygy, TestCastlingRightsSanitization, TestEnPassantSanitization]
     )
 
     EPD.delete_bench_epd()
