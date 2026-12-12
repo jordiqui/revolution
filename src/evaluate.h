@@ -44,8 +44,6 @@ class AccumulatorStack;
 
 std::string trace(Position& pos, const Eval::NNUE::ActiveNetwork& network);
 
-int   simple_eval(const Position& pos);
-bool  use_smallnet(const Position& pos);
 Value evaluate(const NNUE::ActiveNetwork& network,
                const Position&         pos,
                Eval::NNUE::AccumulatorStack& accumulators,

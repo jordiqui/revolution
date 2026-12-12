@@ -116,7 +116,6 @@ Engine::Engine(std::optional<std::filesystem::path> path) :
     options.add(  //
       "MultiPV", Option(1, 1, MAX_MOVES));
 
-    options.add("Dynamic Evaluation", Option(0, 0, 100));
 
     options.add("Skill Level", Option(20, 0, 20));
 
