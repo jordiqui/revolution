@@ -21,6 +21,7 @@
 
 #include <array>
 #include <cstddef>
+#include <filesystem>
 #include <memory>
 
 #include "book.h"
@@ -33,9 +34,11 @@ class BookManager {
    public:
     BookManager();
 
-    void init(const OptionsMap& options);
+    void init(const OptionsMap& options, const std::filesystem::path& base = {});
+    void init(std::size_t index, const OptionsMap& options, const std::filesystem::path& base = {});
+    void set_ep_square(Square ep);
     Move probe(const Position& pos, const OptionsMap& options) const;
-    void show_moves(const Position& pos, const OptionsMap& options) const;
+    void show_moves(const Position& pos, const OptionsMap& options, bool polyglotOnly = false) const;
 
     void set_book_for_testing(std::size_t index, Book::Book* book);
 
@@ -44,6 +47,7 @@ class BookManager {
 
     std::array<std::unique_ptr<Book::Book>, BookSlots> books_{};
     bool fallback_active_ = false;
+    Square ep_ = SQ_NONE;
 };
 
 }  // namespace Stockfish

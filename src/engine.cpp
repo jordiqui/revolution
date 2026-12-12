@@ -145,11 +145,17 @@ Engine::Engine(std::optional<std::filesystem::path> path) :
 
     options.add("SyzygyProbeLimit", Option(7, 0, 7));
 
-    options.add("CTG/BIN Book 1 File", Option(""));
+    options.add("CTG/BIN Book 1 File", Option("", [this](const Option&) {
+                    bookManager.init(0, options, binaryDirectory);
+                    return std::nullopt;
+                }));
     options.add("Book 1 Depth", Option(0, 0, 255));
     options.add("Book 1 Width", Option(1, 1, 100));
     options.add("(CTG) Book 1 Only Green", Option(false));
-    options.add("CTG/BIN Book 2 File", Option(""));
+    options.add("CTG/BIN Book 2 File", Option("", [this](const Option&) {
+                    bookManager.init(1, options, binaryDirectory);
+                    return std::nullopt;
+                }));
     options.add("Book 2 Depth", Option(0, 0, 255));
     options.add("Book 2 Width", Option(1, 1, 100));
     options.add("(CTG) Book 2 Only Green", Option(false));
@@ -188,7 +194,7 @@ Engine::Engine(std::optional<std::filesystem::path> path) :
     threads.clear();
     threads.ensure_network_replicated();
     resize_threads();
-    bookManager.init(options);
+    bookManager.init(options, binaryDirectory);
     Experience::update_settings(options);
 }
 
@@ -202,7 +208,8 @@ void Engine::go(Search::LimitsType& limits) {
     assert(limits.perft == 0);
     verify_networks();
 
-    if (limits.perft == 0)
+    if (!limits.perft && !limits.ponderMode && !limits.infinite && !limits.mate
+        && limits.searchmoves.empty())
     {
         const Move bookMove = bookManager.probe(pos, options);
         if (bookMove != Move::none())
@@ -258,6 +265,7 @@ void Engine::wait_for_search_finished() { threads.main_thread()->wait_for_search
 
 void Engine::set_position(const std::string& fen, const std::vector<std::string>& moves) {
     pos.set(fen, options["UCI_Chess960"]);
+    Square bookEp = pos.ep_square();
 
     for (const auto& move : moves)
     {
@@ -266,8 +274,15 @@ void Engine::set_position(const std::string& fen, const std::vector<std::string>
         if (m == Move::none())
             break;
 
+        // Keep Polyglot's geometric en passant square independently of engine Zobrist.
+        bookEp = SQ_NONE;
+        if (type_of(pos.moved_piece(m)) == PAWN
+            && (int(m.to_sq()) - int(m.from_sq()) == 16
+                || int(m.from_sq()) - int(m.to_sq()) == 16))
+            bookEp = Square((int(m.to_sq()) + int(m.from_sq())) / 2);
         pos.do_move(m);
     }
+    bookManager.set_ep_square(bookEp);
 }
 
 // modifiers
@@ -412,7 +427,14 @@ OptionsMap&       Engine::get_options() { return options; }
 
 std::string Engine::fen() const { return pos.fen(); }
 
-void Engine::flip() { pos.flip(); }
+void Engine::flip() {
+    pos.flip();
+    bookManager.set_ep_square(pos.ep_square());
+}
+
+void Engine::show_book(bool polyglotOnly) const {
+    bookManager.show_moves(pos, options, polyglotOnly);
+}
 
 std::string Engine::visualize() const {
     std::stringstream ss;
