@@ -421,34 +421,31 @@ Position& Position::set(const string& fenStr, bool isChess960, bool checkKingSaf
     // Keep valid rights and ignore unsupported or duplicate castling tags.
     for (const unsigned char tag : castling)
     {
-        const Color  c = islower(tag) ? BLACK : WHITE;
-        const Square king = square<KING>(c);
-        if (relative_rank(c, king) != RANK_1 || file_of(king) < FILE_B || file_of(king) > FILE_G)
+        const char upper = char(toupper(tag));
+        if (upper != 'K' && upper != 'Q' && (upper < 'A' || upper > 'H'))
             continue;
 
-        const char  token = char(toupper(tag));
-        const Piece rook  = make_piece(c, ROOK);
-        Square      rsq   = SQ_NONE;
-        if (token == 'K' || token == 'Q')
-        {
-            const int step = token == 'K' ? -1 : 1;
-            int       f    = token == 'K' ? FILE_H : FILE_A;
-            for (; f != file_of(king); f += step)
-            {
-                const Square sq = make_square(File(f), rank_of(king));
-                if (piece_on(sq) == rook)
-                {
-                    rsq = sq;
-                    break;
-                }
-            }
-        }
-        else if (token >= 'A' && token <= 'H')
-            rsq = make_square(File(token - 'A'), rank_of(king));
+        const Color  c   = islower(tag) ? BLACK : WHITE;
+        const Square ksq = square<KING>(c);
+        if (rank_of(ksq) != relative_rank(c, RANK_1) || file_of(ksq) == FILE_A
+            || file_of(ksq) == FILE_H)
+            continue;
 
-        if (is_ok(rsq) && piece_on(rsq) == rook
-            && !can_castle(c & (king < rsq ? KING_SIDE : QUEEN_SIDE)))
-            set_castling_right(c, rsq);
+        Bitboard rooks = pieces(c, ROOK);
+        if (upper == 'K')
+            rooks &= between_bb(ksq, relative_square(c, SQ_H1));
+        else if (upper == 'Q')
+            rooks &= between_bb(ksq, relative_square(c, SQ_A1));
+        else
+            rooks &=
+              square_bb(make_square(static_cast<File>(upper - 'A'), relative_rank(c, RANK_1)));
+
+        if (rooks)
+        {
+            const Square rsq = upper == 'K' ? msb(rooks) : lsb(rooks);
+            if (!can_castle(c & (ksq < rsq ? KING_SIDE : QUEEN_SIDE)))
+                set_castling_right(c, rsq);
+        }
     }
 
     // 4. En passant square. Preserve the historical hash of geometrically
