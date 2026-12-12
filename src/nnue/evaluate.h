@@ -4,6 +4,6 @@
 // This header is used by src/nnue/net.sh to locate the default NNUE filenames.
 // Keep these in sync with ../evaluate.h.
 
-#define EvalFileDefaultName "nn-cffaa7088d7d.nnue"
+#define EvalFileDefaultName "nn-6abd563d6cfa.nnue"
 
 #endif  // REVOLUTION_NNUE_EVALUATE_H_INCLUDED
