@@ -206,7 +206,7 @@ Network<Arch, Transformer>::evaluate(const Position&                         pos
 
     featureTransformer.transform(pos, accumulatorStack, cache, transformedFeatures, nnzInfo);
     const auto positional = network[bucket].propagate(transformedFeatures, nnzInfo);
-    return static_cast<Value>(positional / OutputScale);
+    return static_cast<Value>(positional);
 }
 
 
@@ -276,7 +276,7 @@ Network<Arch, Transformer>::trace_evaluate(const Position&                      
     {
         const auto positional = network[b].propagate(transformedFeatures, nnzInfo);
 
-        t.positional[b] = static_cast<Value>(positional / OutputScale);
+        t.positional[b] = static_cast<Value>(positional);
     }
 
     return t;
