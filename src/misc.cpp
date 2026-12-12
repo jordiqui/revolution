@@ -62,7 +62,7 @@ constexpr std::string_view engineName = "Revolution";
 #ifdef ENGINE_VERSION
 constexpr std::string_view version = ENGINE_VERSION;
 #else
-constexpr std::string_view version = "6.50-271126";
+constexpr std::string_view version = "6.60-081226";
 #endif
 
 // Our fancy logging facility. The trick here is to replace cin.rdbuf() and
