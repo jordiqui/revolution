@@ -31,6 +31,7 @@
 #include "misc.h"
 #include "history.h"
 #include "book/book_manager.h"
+#include "memory.h"
 #include "nnue/network.h"
 #include "numa.h"
 #include "position.h"
@@ -70,7 +71,7 @@ class Engine {
     void stop();
 
     // blocking call to wait for search to finish
-    void wait_for_search_finished();
+    void wait_for_search_finished() const;
     // set a new position, moves are in UCI format
     void set_position(const std::string& fen, const std::vector<std::string>& moves);
 
@@ -92,7 +93,7 @@ class Engine {
 
     // network related
 
-    std::unique_ptr<Eval::NNUE::ActiveNetwork> get_default_network();
+    LargePagePtr<Eval::NNUE::ActiveNetwork> get_default_network();
     void verify_network() const;
     void verify_networks() const;
     void load_network(const std::filesystem::path& file);
@@ -130,6 +131,7 @@ class Engine {
     TranspositionTable                                 tt;
     Eval::NNUE::EvalFile                               networkFile;
     LazyNumaReplicatedSystemWide<Eval::NNUE::ActiveNetwork> networks;
+    bool dirty;  // have histories and tt been modified since the last clear?
     BookManager                                       bookManager;
 
     Search::SearchManager::UpdateContext  updateContext;
