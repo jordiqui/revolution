@@ -169,7 +169,7 @@ This distribution of Revolution consists of the following files:
 
 Revolution supports 32-bit and 64-bit CPUs and the same hardware instruction sets as Stockfish. On Unix-like systems you can compile the engine from the `src` directory with:
 
-The UCI `id name` header is the architecture-independent base identity `Revolution-6.70-261226`. Standalone startup and informational output use `ENGINE_BASENAME`, `RELEASE_TAG`, and `ARCH_TAG` from `src/Makefile` to expose the compiled architecture as `Revolution-6.70-261226-<ARCH_TAG>`. The Universal informational identity is always `Revolution-6.70-261226-universal`, while its physical executable target is `Revolution-6.70-261226-x86-64-universal[.exe]`. The runtime dispatcher still selects the best supported internal slice normally; that selected slice does not change the Universal package identity. GUIs that use only the UCI `id name` as the default player name require an explicit engine display name (for example, `Revolution-6.70-261226-universal` in Cute Chess or Fritz) to display the architecture in game results.
+The engine header, printed at startup and as an `info string` in reply to `uci`, is the architecture-independent base identity `Revolution-6.70-261226`. The UCI `id name` and the executable use `ENGINE_BASENAME`, `RELEASE_TAG`, and `ARCH_TAG` from `src/Makefile` to expose the compiled architecture as `Revolution-6.70-261226-<ARCH_TAG>`. The Universal `id name` is always `Revolution-6.70-261226-universal`, and its physical executable target is `Revolution-6.70-261226-universal[.exe]`. The runtime dispatcher still selects the best supported internal slice normally; that selected slice does not change the Universal package identity. GUIs that use the UCI `id name` as the default player name display the architecture (for example, `Revolution-6.70-261226-universal`).
 
 ```
 cd src
@@ -198,7 +198,7 @@ Targets normalizados para los binarios oficiales:
 | `x86-64-avx512` | `Revolution-6.70-261226-avx512` | `Revolution-6.70-261226-avx512[.exe]` |
 | `x86-64-vnni512` | `Revolution-6.70-261226-x86-64-vnni512` | `Revolution-6.70-261226-x86-64-vnni512[.exe]` |
 | `x86-64-avx512icl` | `Revolution-6.70-261226-avx512icl` | `Revolution-6.70-261226-avx512icl[.exe]` |
-| `x86-64-universal` | `Revolution-6.70-261226-universal` | `Revolution-6.70-261226-x86-64-universal[.exe]` |
+| `x86-64-universal` | `Revolution-6.70-261226-universal` | `Revolution-6.70-261226-universal[.exe]` |
 
 ### Prefetch explícito y LTO en x86-64-bmi2
 
