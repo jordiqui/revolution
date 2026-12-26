@@ -75,7 +75,7 @@ Engine::Engine(std::optional<std::filesystem::path> path) :
     numaContext(NumaConfig::from_system(DefaultNumaPolicy)),
     threads(),
     networkFile{EvalFileDefaultName, std::nullopt},
-    networks(numaContext, get_default_network()) {
+    networks(load_default_network()) {
 
     pos.set(StartFEN, false);
 
@@ -398,6 +398,40 @@ void Engine::verify_network() const {
 
         report(message);
     }
+}
+
+LazyNumaReplicatedSystemWide<NN::ActiveNetwork> Engine::load_default_network() {
+    // The embedded network is determined by the executable, which the shared memory
+    // is specific to. So the network is shared under its name and the engine version
+    // instead of under a hash of its content. That allows loading it straight into the
+    // shared memory, and not loading it at all if another process shares it already.
+    if (NN::ActiveNetwork::has_embedded())
+    {
+        usize id = hash_string(EvalFileDefaultName);
+
+        // Another version at the same path may store the network differently.
+        hash_combine(id, hash_string(engine_version_info()));
+
+#if defined(ARCH)
+        // A universal binary holds several architectures, which store the network differently.
+        hash_combine(id, hash_string(stringify(ARCH)));
+#endif
+
+        LazyNumaReplicatedSystemWide<NN::ActiveNetwork> embedded(
+          numaContext, id, [](NN::ActiveNetwork& net) {
+              NN::EvalFile file{EvalFileDefaultName, std::nullopt};
+              net.load_internal(file);
+              return file.current.has_value();
+          });
+
+        if (embedded.has_value())
+        {
+            networkFile.current = networkFile.defaultName;
+            return embedded;
+        }
+    }
+
+    return {numaContext, get_default_network()};
 }
 
 LargePagePtr<Eval::NNUE::ActiveNetwork> Engine::get_default_network() {

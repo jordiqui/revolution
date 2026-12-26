@@ -929,11 +929,10 @@ Value Search::Worker::search(
     else
     {
         // Never assume anything about values stored in TT
-        unadjustedStaticEval = ttHit && is_valid(ttData.eval) ? ttData.eval : evaluate(pos);
+        unadjustedStaticEval = is_valid(ttData.eval) ? ttData.eval : evaluate(pos);
         ss->staticEval       = to_corrected_static_eval(unadjustedStaticEval, correctionValue);
         // ttValue can be used as a better position evaluation
-        eval =
-          ttHit && supports_eval_adjustment(ttData, ss->staticEval) ? ttData.value : ss->staticEval;
+        eval = supports_eval_adjustment(ttData, ss->staticEval) ? ttData.value : ss->staticEval;
 
         // Static evaluation is saved as it was before adjustment by correction history
         if (!ttHit)
@@ -1776,14 +1775,13 @@ Value Search::Worker::qsearch(Position& pos, Stack* ss, Value alpha, Value beta)
         const auto correctionValue = correction_value(*this, pos, ss);
 
         // Never assume anything about values stored in TT
-        unadjustedStaticEval = ttHit && is_valid(ttData.eval) ? ttData.eval : evaluate(pos);
+        unadjustedStaticEval = is_valid(ttData.eval) ? ttData.eval : evaluate(pos);
         ss->staticEval       = to_corrected_static_eval(unadjustedStaticEval, correctionValue);
 
         // ttValue can be used as a better position evaluation
-        bestValue =
-          ttHit && supports_eval_adjustment(ttData, ss->staticEval) && !is_decisive(ttData.value)
-            ? ttData.value
-            : ss->staticEval;
+        bestValue = supports_eval_adjustment(ttData, ss->staticEval) && !is_decisive(ttData.value)
+                    ? ttData.value
+                    : ss->staticEval;
 
         // Stand pat. Return immediately if static value is at least beta
         if (bestValue >= beta)
@@ -2156,7 +2154,7 @@ void SearchManager::check_time(Search::Worker& worker) {
         return;
 
     // When using nodes, ensure checking rate is not lower than 0.1% of nodes
-    callsCnt = worker.limits.nodes ? std::min(512, int(worker.limits.nodes / 1024)) : 512;
+    callsCnt = worker.limits.nodes ? int(std::min(worker.limits.nodes / 1024, u64(512))) : 512;
 
     static TimePoint lastInfoTime = now();
 
@@ -2474,11 +2472,8 @@ bool RootMove::extract_ponder_from_tt(const TranspositionTable& tt, Position& po
     pos.do_move(pv[0]);
 
     auto [ttHit, ttData, ttWriter] = tt.probe(pos.search_key());
-    if (ttHit)
-    {
-        if (ttData.move && pos.legal(ttData.move))
-            pv.push_back(ttData.move);
-    }
+    if (ttData.move && pos.legal(ttData.move))
+        pv.push_back(ttData.move);
 
     pos.undo_move(pv[0]);
     return pv.size() > 1;
