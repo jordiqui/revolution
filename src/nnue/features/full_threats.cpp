@@ -21,7 +21,6 @@
 #include "full_threats.h"
 
 #include <array>
-#include <cstdint>
 #include <initializer_list>
 
 #include "../../attacks.h"
@@ -194,8 +193,7 @@ void FullThreats::append_changed_indices(Color                   perspective,
         const IndexType index = threat_luts.lut1[(pair ^ pair_swap) >> 4][(pair ^ pair_swap) & 15][from < to] + plut2[from][to];
 
         if (prefetchBase && index < Dimensions)
-            prefetch<PrefetchRw::READ, PrefetchLoc::LOW>(
-              prefetchBase + static_cast<isize>(index) * prefetchStride);
+            prefetch_row(prefetchBase, index, prefetchStride);
 
         if (index < Dimensions)
         {
@@ -236,11 +234,9 @@ void FullThreats::append_changed_indices_both(Square                  white_ksq,
         const IndexType black_index = threat_luts.lut1[(pair ^ 0x88) >> 4][(pair ^ 0x88) & 15][b_from < b_to] + plut2[b_from][b_to];
 
         if (prefetchBase && white_index < Dimensions)
-            prefetch<PrefetchRw::READ, PrefetchLoc::LOW>(
-              prefetchBase + static_cast<isize>(white_index) * prefetchStride);
+            prefetch_row(prefetchBase, white_index, prefetchStride);
         if (prefetchBase && black_index < Dimensions)
-            prefetch<PrefetchRw::READ, PrefetchLoc::LOW>(
-              prefetchBase + static_cast<isize>(black_index) * prefetchStride);
+            prefetch_row(prefetchBase, black_index, prefetchStride);
 
         if (raw >> 31)
         {

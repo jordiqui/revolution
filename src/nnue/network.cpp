@@ -108,11 +108,9 @@ bool read_parameters(std::istream& stream, T& reference) {
 }  // namespace Detail
 
 template<typename Arch, typename Transformer>
-void Network<Arch, Transformer>::export_embedded(
-  [[maybe_unused]] const std::optional<fs::path>& filename) {
-#if defined(UNIVERSAL_BINARY) || (!defined(_MSC_VER) && !defined(NNUE_EMBEDDING_OFF))
+void Network<Arch, Transformer>::export_embedded(const std::optional<fs::path>& filename) {
     const auto embedded = get_embedded(EmbeddedNNUEType::BIG);
-    if (embedded.size)
+    if (has_embedded() && embedded.size)
     {
         const auto    actualFilename = filename.value_or(fs::path(EvalFileDefaultName));
         std::ofstream stream(actualFilename, std::ios::binary);
@@ -124,7 +122,6 @@ void Network<Arch, Transformer>::export_embedded(
                   << sync_endl;
         return;
     }
-#endif
 
     sync_cout << "No embedded network to export" << sync_endl;
 }

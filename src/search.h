@@ -128,6 +128,7 @@ struct Stack {
     int                       cutoffCnt;
     int                       reduction;
     int                       priorNMPFailHigh;
+    Value                     evalRecord;
 };
 
 
@@ -151,9 +152,7 @@ struct RootMove {
     }
 
     bool is_inexact() const { return inexactLower || inexactUpper; }
-    bool is_exact_loss() const {
-        return score != -VALUE_INFINITE && is_loss(score) && !is_inexact();
-    }
+    bool is_exact_loss() const { return is_loss(score) && !is_inexact(); }
     void unset_inexact() { inexactLower = inexactUpper = false; }
 
     u64               effort             = 0;
