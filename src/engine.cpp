@@ -60,9 +60,9 @@ constexpr NumaAutoPolicy DefaultNumaPolicy = BundledL3Policy{32};
 
 namespace {
 
-std::unique_ptr<NN::ActiveNetwork> make_default_big_network(
+LargePagePtr<NN::ActiveNetwork> make_default_big_network(
   const std::filesystem::path& binaryDirectory, NN::EvalFile& networkFile) {
-    auto network = std::make_unique<NN::ActiveNetwork>(NN::EmbeddedNNUEType::BIG);
+    auto network = make_unique_large_page<NN::ActiveNetwork>(NN::EmbeddedNNUEType::BIG);
 
     network->load(binaryDirectory, std::filesystem::path{}, networkFile);
     return network;
@@ -93,14 +93,16 @@ Engine::Engine(std::optional<std::filesystem::path> path) :
       }));
 
     options.add(  //
-      "Threads", Option(1, 1, MaxThreads, [this](const Option&) {
-          resize_threads();
+      "Threads", Option(1, 1, MaxThreads, [this](const Option& o) {
+          if (dirty || threads.num_threads() != usize(o))
+              resize_threads();
           return thread_allocation_information_as_string();
       }));
 
     options.add(  //
       "Hash", Option(16, 1, MaxHashMB, [this](const Option& o) {
-          set_tt_size(o);
+          if (dirty || tt.size() != usize(o))
+              set_tt_size(o);
           return std::nullopt;
       }));
 
@@ -191,9 +193,8 @@ Engine::Engine(std::optional<std::filesystem::path> path) :
           return std::nullopt;
       }));
 
-    threads.clear();
-    threads.ensure_network_replicated();
     resize_threads();
+    dirty = false;
     bookManager.init(options, binaryDirectory);
     Experience::update_settings(options);
 }
@@ -205,6 +206,7 @@ u64 Engine::perft(const std::string& fen, Depth depth, bool isChess960) {
 }
 
 void Engine::go(Search::LimitsType& limits) {
+    dirty = true;
     assert(limits.perft == 0);
     verify_networks();
 
@@ -228,11 +230,16 @@ void Engine::stop() { threads.stop = true; }
 void Engine::search_clear() {
     wait_for_search_finished();
 
-    tt.clear(threads);
-    threads.clear();
-
     // TODO: does not work with multiple instances
     Tablebases::init(options["SyzygyPath"]);  // Free mapped files
+
+    if (!dirty)
+        return;
+
+    tt.clear(threads);  // initializes TT
+    threads.clear();    // initializes histories
+
+    dirty = false;
 }
 
 void Engine::set_on_update_no_moves(std::function<void(const Engine::InfoShort&)>&& f) {
@@ -261,7 +268,7 @@ void Engine::set_on_verify_network(std::function<void(std::string_view)>&& f) {
     set_on_verify_networks(std::move(f));
 }
 
-void Engine::wait_for_search_finished() { threads.main_thread()->wait_for_search_finished(); }
+void Engine::wait_for_search_finished() const { threads.main_thread()->wait_for_search_finished(); }
 
 void Engine::set_position(const std::string& fen, const std::vector<std::string>& moves) {
     pos.set(fen, options["UCI_Chess960"]);
@@ -316,6 +323,7 @@ void Engine::resize_threads() {
 
     // Reallocate the hash with the new threadpool size
     set_tt_size(options["Hash"]);
+    dirty = false;  // threads.set clears histories, set_tt_size clears tt
     threads.ensure_network_replicated();
 }
 
@@ -392,7 +400,7 @@ void Engine::verify_network() const {
     }
 }
 
-std::unique_ptr<Eval::NNUE::ActiveNetwork> Engine::get_default_network() {
+LargePagePtr<Eval::NNUE::ActiveNetwork> Engine::get_default_network() {
     return make_default_big_network(binaryDirectory, networkFile);
 }
 
