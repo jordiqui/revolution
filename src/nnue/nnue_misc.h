@@ -39,7 +39,6 @@ namespace Eval::NNUE {
 struct EvalFile {
     std::string_view                    defaultName;
     std::optional<std::filesystem::path> current;
-    std::string                          netDescription;
 };
 
 struct NnueEvalTrace {

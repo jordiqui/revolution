@@ -26,7 +26,6 @@
 #include <iostream>
 #include <memory>
 #include <optional>
-#include <string>
 #include <string_view>
 #include <type_traits>
 
@@ -91,11 +90,11 @@ class Network {
 
     void initialize();
 
-    std::optional<std::string> load(std::istream&);
+    bool load(std::istream&);
 
-    bool read_header(std::istream&, u32*, std::string*) const;
+    bool read_header(std::istream&, u32*) const;
 
-    bool read_parameters(std::istream&, std::string&);
+    bool read_parameters(std::istream&);
 
     int layer_stack(const Position& pos) const;
 

@@ -74,7 +74,7 @@ Engine::Engine(std::optional<std::filesystem::path> path) :
     binaryDirectory(path ? CommandLine::get_binary_directory(*path) : std::filesystem::path{}),
     numaContext(NumaConfig::from_system(DefaultNumaPolicy)),
     threads(),
-    networkFile{EvalFileDefaultName, std::nullopt, ""},
+    networkFile{EvalFileDefaultName, std::nullopt},
     networks(numaContext, get_default_network()) {
 
     pos.set(StartFEN, false);
