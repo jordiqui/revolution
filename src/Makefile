@@ -98,7 +98,8 @@ HEADERS = attacks.h benchmark.h bitboard.h evaluate.h misc.h movegen.h movepick.
 		nnue/nnz_helper.h position.h search.h syzygy/tbprobe.h thread.h thread_native.h timeman.h \
 		tt.h tune.h types.h uci.h ucioption.h perft.h nnue/network.h engine.h score.h numa.h memory.h shm.h shm_unix.h \
 		experience.h experience_compat.h experience_zobrist.h revolution_zobrist.h \
-		book/book.h book/book_manager.h book/book_utils.h book/polyglot_randoms.h
+		book/book.h book/book_manager.h book/book_utils.h book/polyglot_randoms.h \
+		zobrist.h
 
 OBJS = $(notdir $(SRCS:.cpp=.o))
 

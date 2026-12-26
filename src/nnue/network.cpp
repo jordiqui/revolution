@@ -106,15 +106,29 @@ bool read_parameters(std::istream& stream, T& reference) {
     return reference.read_parameters(stream);
 }
 
-// Write evaluation function parameters
-template<typename T>
-bool write_parameters(std::ostream& stream, const T& reference) {
-
-    write_little_endian<u32>(stream, T::get_hash_value());
-    return reference.write_parameters(stream);
-}
-
 }  // namespace Detail
+
+template<typename Arch, typename Transformer>
+void Network<Arch, Transformer>::export_embedded(
+  [[maybe_unused]] const std::optional<fs::path>& filename) {
+#if defined(UNIVERSAL_BINARY) || (!defined(_MSC_VER) && !defined(NNUE_EMBEDDING_OFF))
+    const auto embedded = get_embedded(EmbeddedNNUEType::BIG);
+    if (embedded.size)
+    {
+        const auto    actualFilename = filename.value_or(fs::path(EvalFileDefaultName));
+        std::ofstream stream(actualFilename, std::ios::binary);
+        stream.write(reinterpret_cast<const char*>(embedded.data), std::streamsize(embedded.size));
+        stream.close();
+
+        sync_cout << (stream ? "Network saved successfully to " + actualFilename.string()
+                             : "Failed to export a net")
+                  << sync_endl;
+        return;
+    }
+#endif
+
+    sync_cout << "No embedded network to export" << sync_endl;
+}
 
 template<typename Arch, typename Transformer>
 void Network<Arch, Transformer>::load(const fs::path& rootDirectory,
@@ -138,34 +152,6 @@ void Network<Arch, Transformer>::load(const fs::path& rootDirectory,
             load_external(directory, evalfilePath, evalFile);
 }
 
-
-template<typename Arch, typename Transformer>
-bool Network<Arch, Transformer>::save(
-  const EvalFile& evalFile, const std::optional<fs::path>& filename) const {
-    if (!evalFile.current.has_value())
-    {
-        sync_cout << "Failed to export a net. No network file is currently loaded. "
-                     "Please load a network file first."
-                  << sync_endl;
-        return false;
-    }
-
-    if (!filename.has_value() && evalFile.current != evalFile.defaultName)
-    {
-        sync_cout << "Failed to export a net. A non-embedded net can only be "
-                     "saved if the filename is specified"
-                  << sync_endl;
-        return false;
-    }
-
-    fs::path actualFilename = filename.value_or(fs::path(evalFile.defaultName));
-    std::ofstream stream(actualFilename, std::ios_base::binary);
-    bool saved = save(stream, evalFile.netDescription);
-    sync_cout << (saved ? "Network saved successfully to " + actualFilename.string()
-                        : "Failed to export a net")
-              << sync_endl;
-    return saved;
-}
 
 template<typename Arch, typename Transformer>
 int Network<Arch, Transformer>::layer_stack(const Position& pos) const {
@@ -332,13 +318,6 @@ void Network<Arch, Transformer>::initialize() {
 
 
 template<typename Arch, typename Transformer>
-bool Network<Arch, Transformer>::save(std::ostream& stream,
-                                      const std::string& netDescription) const {
-    return write_parameters(stream, netDescription);
-}
-
-
-template<typename Arch, typename Transformer>
 std::optional<std::string> Network<Arch, Transformer>::load(std::istream& stream) {
     initialize();
     std::string description;
@@ -393,19 +372,6 @@ bool Network<Arch, Transformer>::read_header(std::istream&  stream,
 }
 
 
-// Write network header
-template<typename Arch, typename Transformer>
-bool Network<Arch, Transformer>::write_header(std::ostream&      stream,
-                                              u32      hashValue,
-                                              const std::string& desc) const {
-    write_little_endian<u32>(stream, Version);
-    write_little_endian<u32>(stream, hashValue);
-    write_little_endian<u32>(stream, u32(desc.size()));
-    stream.write(&desc[0], desc.size());
-    return !stream.fail();
-}
-
-
 template<typename Arch, typename Transformer>
 bool Network<Arch, Transformer>::read_parameters(std::istream& stream,
                                                  std::string&  netDescription) {
@@ -446,26 +412,6 @@ bool Network<Arch, Transformer>::read_parameters(std::istream& stream,
     return stream && stream.peek() == std::ios::traits_type::eof();
 }
 
-
-template<typename Arch, typename Transformer>
-bool Network<Arch, Transformer>::write_parameters(std::ostream&      stream,
-                                                  const std::string& netDescription) const {
-    if (!write_header(stream, Network::hash, netDescription))
-        return false;
-    write_little_endian<u32>(stream, LayerStackTableHash);
-    write_little_endian<u32>(stream, RawLayerStacks);
-    write_little_endian<u32>(stream, storedLayerStacks);
-    for (const u16 f : layerStackFallback)
-        write_little_endian<u16>(stream, f);
-    if (!Detail::write_parameters(stream, featureTransformer))
-        return false;
-    for (usize i = 0; i < storedLayerStacks; ++i)
-    {
-        if (!Detail::write_parameters(stream, network[i]))
-            return false;
-    }
-    return bool(stream);
-}
 
 // Explicit template instantiations
 

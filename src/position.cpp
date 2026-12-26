@@ -38,6 +38,7 @@
 #include "syzygy/tbprobe.h"
 #include "tt.h"
 #include "uci.h"
+#include "zobrist.h"
 
 using std::string;
 
@@ -45,46 +46,6 @@ namespace Stockfish {
 
 namespace Zobrist {
 
-// constexpr-generated Zobrist constants
-struct Keys {
-    Key psq[PIECE_NB][SQUARE_NB];
-    Key enpassant[FILE_NB];
-    Key castling[CASTLING_RIGHT_NB];
-    Key side, noPawns;
-};
-
-constexpr Keys generate_keys() {
-    Keys k{};
-    u64  s    = 1070372;
-    auto next = [&s] {
-        s ^= s >> 12;
-        s ^= (s << 25) & 0xFFFFFFFFFFFFFFFFULL;
-        s ^= s >> 27;
-        return Key((s * 2685821657736338717ULL) & 0xFFFFFFFFFFFFFFFFULL);
-    };
-    for (Piece pc : {W_PAWN, W_KNIGHT, W_BISHOP, W_ROOK, W_QUEEN, W_KING, B_PAWN, B_KNIGHT,
-                     B_BISHOP, B_ROOK, B_QUEEN, B_KING})
-        for (Square sq = SQ_A1; sq <= SQ_H8; ++sq)
-            k.psq[pc][sq] = next();
-    // Pawns on these squares will promote: keep the impossible placements zero
-    for (Square sq = SQ_A8; sq <= SQ_H8; ++sq)
-        k.psq[W_PAWN][sq] = Key(0);
-    for (Square sq = SQ_A1; sq <= SQ_H1; ++sq)
-        k.psq[B_PAWN][sq] = Key(0);
-    for (auto& e : k.enpassant)
-        e = next();
-    for (auto& c : k.castling)
-        c = next();
-    k.side    = next();
-    k.noPawns = next();
-    return k;
-}
-
-constexpr Keys keys = generate_keys();
-
-constexpr auto& psq       = keys.psq;
-constexpr auto& enpassant = keys.enpassant;
-constexpr auto& castling  = keys.castling;
 constexpr auto& side      = keys.side;
 constexpr auto& noPawns   = keys.noPawns;
 
@@ -594,7 +555,7 @@ Key Position::compute_material_key() const {
     Key k = 0;
     for (Piece pc : Pieces)
         for (int cnt = 0; cnt < pieceCount[pc]; ++cnt)
-            k ^= Zobrist::psq[pc][8 + cnt];
+            k ^= Zobrist::material(pc, cnt);
     return k;
 }
 
@@ -926,7 +887,7 @@ void Position::do_move(
 
         k ^= Zobrist::psq[captured][capsq];
         st->materialKey ^=
-          Zobrist::psq[captured][8 + pieceCount[captured] - (m.type_of() != EN_PASSANT)];
+          Zobrist::material(captured, pieceCount[captured] - (m.type_of() != EN_PASSANT));
 
         // Reset rule 50 counter
         st->rule50    = 0;
@@ -975,8 +936,8 @@ void Position::do_move(
             // Update hash keys
             // Zobrist::psq[pc][to] is zero, so we don't need to clear it
             k ^= Zobrist::psq[promotion][to];
-            st->materialKey ^= Zobrist::psq[promotion][8 + pieceCount[promotion]]
-                             ^ Zobrist::psq[pc][8 + pieceCount[pc] - 1];
+            st->materialKey ^= Zobrist::material(promotion, pieceCount[promotion])
+                             ^ Zobrist::material(pc, pieceCount[pc] - 1);
             st->nonPawnKey[us] ^= Zobrist::psq[promotion][to];
 
             if (promotionType <= BISHOP)

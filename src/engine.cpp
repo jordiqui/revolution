@@ -407,8 +407,7 @@ void Engine::load_big_network(const std::filesystem::path& file) {
 }
 
 void Engine::save_network(const std::optional<std::filesystem::path>& file) {
-    networks.modify_and_replicate(
-      [this, &file](NN::ActiveNetwork& network_) { network_.save(networkFile, file); });
+    NN::ActiveNetwork::export_embedded(file);
 }
 
 // utility functions

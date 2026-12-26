@@ -192,7 +192,7 @@ void UCIEngine::loop() {
             if (is >> std::skipws >> filename)
                 file = path_from_utf8(filename);
 
-            apply_idle([&] { engine.save_network(file); });
+            engine.save_network(file);
         }
         else if (token == "--help" || token == "help" || token == "--license" || token == "license")
             sync_cout
