@@ -134,6 +134,13 @@ class TestCLI(metaclass=OrderedClassMembers):
         )
         assert self.stockfish.process.returncode == 0
 
+    def test_export_net_path_with_spaces(self):
+        self.stockfish = Stockfish(["export_net", "my  exported net.nnue"], True)
+        assert self.stockfish.process.returncode == 0
+        assert os.path.isfile("my  exported net.nnue")
+        assert not os.path.exists("my")
+        os.remove("my  exported net.nnue")
+
     # verify the generated net equals the base net
 
     def test_network_equals_base(self):
@@ -253,6 +260,28 @@ class TestInteractive(metaclass=OrderedClassMembers):
         self.stockfish.send_command("position startpos")
         self.stockfish.send_command("go nodes 1000")
         self.stockfish.starts_with("bestmove")
+
+    # A previous search must not delay the first node limit check
+    def test_go_nodes_1_after_search(self):
+        self.stockfish.send_command("setoption name Threads value 1")
+        self.stockfish.send_command("ucinewgame")
+        self.stockfish.send_command("position startpos")
+        self.stockfish.send_command("go depth 12")
+        self.stockfish.starts_with("bestmove")
+        self.stockfish.send_command("position startpos moves e2e4 c7c5 g1f3")
+        self.stockfish.send_command("go nodes 1")
+
+        # Revolution always completes the first iteration before it stops
+        depths = []
+
+        def check_depth(output):
+            if match := re.match(r"info depth (\d+) ", output):
+                depths.append(int(match.group(1)))
+            return output.startswith("bestmove")
+
+        self.stockfish.check_output(check_depth)
+        assert depths and max(depths) == 1, depths
+        self.stockfish.send_command(f"setoption name Threads value {get_threads()}")
 
     def test_ucinewgame_and_startpos_moves(self):
         self.stockfish.send_command("ucinewgame")

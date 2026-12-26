@@ -288,6 +288,7 @@ void ThreadPool::start_thinking(const OptionsMap&  options,
 
     main_manager()->stopOnPonderhit = stop = abortedSearch = false;
     main_manager()->ponder                                 = limits.ponderMode;
+    main_manager()->callsCnt                               = 0;
 
 
     increaseDepth = true;
@@ -357,10 +358,8 @@ Thread* ThreadPool::get_best_thread() const {
         const bool bestThreadInProvenWin = is_win(bestThreadScore);
         const bool newThreadInProvenWin  = is_win(newThreadScore);
 
-        const bool bestThreadInProvenLoss =
-          bestThreadScore != -VALUE_INFINITE && is_loss(bestThreadScore);
-        const bool newThreadInProvenLoss =
-          newThreadScore != -VALUE_INFINITE && is_loss(newThreadScore);
+        const bool bestThreadInProvenLoss = is_loss(bestThreadScore);
+        const bool newThreadInProvenLoss  = is_loss(newThreadScore);
 
         if (bestThreadInProvenWin)
         {
@@ -375,7 +374,7 @@ Thread* ThreadPool::get_best_thread() const {
                 bestThread = th.get();
         }
         else if (newThreadInProvenWin || newThreadInProvenLoss
-                 || (!is_loss(newThreadScore)
+                 || (newThreadScore != -VALUE_INFINITE && !is_loss(newThreadScore)
                      && (newThreadMoveVote > bestThreadMoveVote
                          || (newThreadMoveVote == bestThreadMoveVote
                              && newThreadPV.size() > bestThreadPV.size()))))
