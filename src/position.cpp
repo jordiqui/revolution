@@ -1530,10 +1530,8 @@ bool Position::is_repetition(int ply) const { return st->repetition && st->repet
 bool Position::has_repeated() const {
 
     for (int i = 0; i <= st->repWindow - 4; ++i)
-    {
         if (stateInfos[(stateIdx - i) & (MAX_HIST - 1)].repetition)
             return true;
-    }
     return false;
 }
 
