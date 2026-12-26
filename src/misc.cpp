@@ -201,7 +201,7 @@ std::string engine_architecture_info() {
 }
 
 std::string engine_info(bool to_uci) {
-    const std::string name = to_uci ? engine_version_info() : engine_architecture_info();
+    const std::string name = to_uci ? engine_architecture_info() : engine_version_info();
 
     return name + (to_uci ? "\nid author " : " by ")
          + "Jorge Ruiz Centelles and the Stockfish developers (see AUTHORS file)";

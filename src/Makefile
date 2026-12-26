@@ -174,6 +174,8 @@ else ifeq ($(ARCH),x86-64-avx512)
    ARCH_TAG = avx512
 else ifeq ($(ARCH),x86-64-avx512icl)
    ARCH_TAG = avx512icl
+else ifneq (,$(filter $(ARCH),x86-64-universal arm64-universal riscv64-universal))
+   ARCH_TAG = universal
 endif
 
 # explicitly check for the list of supported architectures (as listed with make help),
