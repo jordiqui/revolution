@@ -61,7 +61,7 @@ endif
 
 ### Release and executable identity
 ENGINE_BASENAME = Revolution
-RELEASE_TAG ?= 6.60-081226
+RELEASE_TAG ?= 6.70-261226
 BASE_ID = $(ENGINE_BASENAME)-$(RELEASE_TAG)
 
 ifeq ($(target_windows),yes)
